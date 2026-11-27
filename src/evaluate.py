@@ -1,8 +1,8 @@
 
 import numpy as np
 
-from noise_reducer import reduce_noise
-from metrics import calculate_snr_improvement
+from src.noise_reducer import reduce_noise
+from src.metrics import calculate_snr_improvement
 
 # Audio settings
 sample_rate = 16000

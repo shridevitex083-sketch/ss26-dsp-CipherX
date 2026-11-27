@@ -33,7 +33,10 @@ AudioGuard reduces unwanted background noise from audio recordings.
 - Download Enhanced Audio
 """)
 
-st.write("Upload noisy audio, reduce background noise, and download cleaner audio.")
+st.write(
+    "Upload noisy audio, reduce background noise, "
+    "and download cleaner audio."
+)
 
 st.divider()
 st.header("📂 Upload Your Audio")
@@ -190,37 +193,73 @@ if uploaded_file is not None:
                     mono=True
                 )
 
-                input_snr, output_snr, improvement = (
-                    calculate_snr_improvement(
-                        reference_audio,
-                        audio,
-                        clean_audio
-                    )
+                min_length = min(
+                    len(reference_audio),
+                    len(audio),
+                    len(clean_audio)
                 )
 
-                st.header("📈 SNR Performance")
-                col1, col2, col3 = st.columns(3)
+                reference_audio = reference_audio[:min_length]
+                original_audio = audio[:min_length]
+                enhanced_audio = clean_audio[:min_length]
 
-                with col1:
-                    st.metric("Input SNR", f"{input_snr:.2f} dB")
-
-                with col2:
-                    st.metric("Output SNR", f"{output_snr:.2f} dB")
-
-                with col3:
-                    st.metric(
-                        "SNR Improvement",
-                        f"{improvement:.2f} dB"
+                if min_length == 0:
+                    st.warning(
+                        "Audio is empty. Cannot calculate SNR."
                     )
 
-                st.caption(
-                    "SNR is meaningful only when the clean reference "
-                    "is the same recording and properly time-aligned."
-                )
+                else:
+                    input_snr, output_snr, improvement = (
+                        calculate_snr_improvement(
+                            reference_audio,
+                            original_audio,
+                            enhanced_audio
+                        )
+                    )
+
+                    if np.all(np.isfinite([
+                        input_snr,
+                        output_snr,
+                        improvement
+                    ])):
+
+                        st.header("📈 SNR Performance")
+
+                        col1, col2, col3 = st.columns(3)
+
+                        with col1:
+                            st.metric(
+                                "Input SNR",
+                                f"{input_snr:.2f} dB"
+                            )
+
+                        with col2:
+                            st.metric(
+                                "Output SNR",
+                                f"{output_snr:.2f} dB"
+                            )
+
+                        with col3:
+                            st.metric(
+                                "SNR Improvement",
+                                f"{improvement:.2f} dB"
+                            )
+
+                        st.caption(
+                            "SNR requires a genuine clean reference "
+                            "recording that is properly time-aligned."
+                        )
+
+                    else:
+                        st.warning(
+                            "SNR could not be calculated reliably. "
+                            "Check your clean reference recording."
+                        )
 
             else:
                 st.info(
-                    "Upload a clean reference recording to calculate SNR."
+                    "Upload a genuine clean reference recording "
+                    "to calculate SNR."
                 )
 
     except Exception as error:
