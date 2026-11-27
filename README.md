@@ -1,16 +1,15 @@
-
 # 🎧 AudioGuard
 ### AI-Powered Audio Noise Reduction
 
-AudioGuard is a Python-based audio processing application designed to reduce unwanted background noise from audio recordings.
+AudioGuard is a Python-based audio processing application designed to reduce unwanted background noise from audio recordings using digital signal processing techniques.
 
 ## 🚀 Features
 
-- Blind Noise Reduction using spectral noise estimation
+- Blind Noise Reduction using spectral noise estimation and subtraction
 - Adaptive Noise Cancellation using an NLMS-style adaptive filter
 - Before-and-after audio comparison
 - SNR performance evaluation
-- Download enhanced audio in WAV format
+- Audio playback and WAV download
 - Interactive web interface using Streamlit
 
 ## 🛠️ Technologies Used
@@ -28,13 +27,13 @@ AudioGuard is a Python-based audio processing application designed to reduce unw
 1. Clone this repository:
 
    ```bash
-   git clone YOUR_GITHUB_REPOSITORY_URL
+   git clone https://github.com/shridevitex083-sketch/ss26-dsp-CipherX.git
    ```
 
 2. Open the project folder:
 
    ```bash
-   cd SilicconSprint_DSP.py
+   cd ss26-dsp-CipherX
    ```
 
 3. Install dependencies:
@@ -49,17 +48,26 @@ AudioGuard is a Python-based audio processing application designed to reduce unw
    python -m streamlit run app.py
    ```
 
+## 🎵 How to Use
+
+1. Open AudioGuard in your browser.
+2. Upload a noisy audio recording.
+3. Select Blind Noise Reduction or Adaptive Noise Cancellation.
+4. For adaptive cancellation, provide a suitable reference-noise recording.
+5. Process the audio.
+6. Compare the original and enhanced recordings.
+7. Listen to and download the enhanced WAV file.
+
 ## 📊 Performance Evaluation
 
-Initial synthetic audio testing produced:
+The following results were obtained from separate controlled synthetic audio tests:
 
-| Metric | Result |
-|---|---:|
-| Input SNR | 9.21 dB |
-| Output SNR | 23.13 dB |
-| SNR Improvement | 13.92 dB |
+| Algorithm | Input SNR | Output SNR | Improvement |
+|---|---:|---:|---:|
+| Blind Noise Reduction | 9.21 dB | 23.13 dB | +13.92 dB |
+| Adaptive Noise Cancellation | 10.46 dB | 16.68 dB | +6.22 dB |
 
-*These are results from a synthetic test signal, not a real-world performance guarantee.*
+*These results are from synthetic test signals and do not guarantee equivalent performance on real-world recordings.*
 
 ## 🔬 Algorithms
 
@@ -69,18 +77,18 @@ Estimates background noise from an initial noise-only segment and reduces it usi
 
 **2. Adaptive Noise Cancellation**
 
-Uses a separate reference-noise recording and an adaptive filter to estimate and reduce correlated noise.
+Uses a separate reference-noise recording and an adaptive filter to estimate and reduce correlated background noise.
 
 ## ⚠️ Limitations
 
-- Blind noise reduction works best when the beginning contains a noise-only segment.
+- Blind noise reduction works best when the beginning of the recording contains a noise-only segment.
 - Adaptive filtering requires a reference recording correlated with the unwanted noise.
 - Meaningful SNR evaluation requires a matching, time-aligned clean reference recording.
+- Performance depends on the recording conditions and algorithm parameters.
 
-## 👨‍💻 Project
+## 👨‍💻 Project Information
 
-Developed for SiliconSprint 2.0.
-
-**Project Name:** AudioGuard
-**TEAM NAME:** CipherX
-
+**Project:** AudioGuard  
+**Hackathon:** SiliconSprint 2.0  
+**Team Name:** CipherX  
+**Domain:** Digital Signal Processing (DSP)
