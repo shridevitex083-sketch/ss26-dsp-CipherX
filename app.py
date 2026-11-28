@@ -5,7 +5,9 @@ import soundfile as sf
 import numpy as np
 import io
 import matplotlib.pyplot as plt
-
+import base64
+import json
+import streamlit.components.v1 as components
 from src.metrics import calculate_snr_improvement
 from src.noise_reducer import reduce_noise
 from src.adaptive_filter import adaptive_noise_cancellation
@@ -64,6 +66,232 @@ p, li, label {
 </style>
 """, unsafe_allow_html=True)
 
+
+def create_live_waveform_player(original_bytes, enhanced_bytes,
+                                original_audio, enhanced_audio,
+                                original_mime):
+
+    def get_waveform_peaks(wave, bins=1200):
+        chunks = np.array_split(wave, min(bins, len(wave)))
+        return [
+            float(np.max(np.abs(chunk))) if len(chunk) else 0.0
+            for chunk in chunks
+        ]
+
+    original_b64 = base64.b64encode(original_bytes).decode("utf-8")
+    enhanced_b64 = base64.b64encode(enhanced_bytes).decode("utf-8")
+
+    original_peaks = json.dumps(get_waveform_peaks(original_audio))
+    enhanced_peaks = json.dumps(get_waveform_peaks(enhanced_audio))
+
+    player_html = """
+    <html>
+    <head>
+    <style>
+        body {
+            margin: 0;
+            background: #080D19;
+            color: #EDF3FF;
+            font-family: Arial, sans-serif;
+        }
+
+        .player {
+            background: #111B2D;
+            border: 1px solid #263653;
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 15px;
+        }
+
+        h3 {
+            margin: 0 0 14px;
+            font-size: 18px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 155px;
+            display: block;
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        .axis-label {
+            color: #AAB9D2;
+            font-size: 12px;
+            text-align: right;
+        }
+    </style>
+    </head>
+
+    <body>
+
+    <div class="player">
+        <h3>Original Audio — Live Waveform</h3>
+        <canvas id="originalCanvas"></canvas>
+        <div class="axis-label">Time (seconds)</div>
+        <audio id="originalPlayer" controls
+            src="data:__ORIGINAL_MIME__;base64,__ORIGINAL_AUDIO__">
+        </audio>
+    </div>
+
+    <div class="player">
+        <h3>Enhanced Audio — Live Waveform</h3>
+        <canvas id="enhancedCanvas"></canvas>
+        <div class="axis-label">Time (seconds)</div>
+        <audio id="enhancedPlayer" controls
+            src="data:audio/wav;base64,__ENHANCED_AUDIO__">
+        </audio>
+    </div>
+
+    <script>
+    const originalPeaks = __ORIGINAL_PEAKS__;
+    const enhancedPeaks = __ENHANCED_PEAKS__;
+
+    function setupWaveform(canvasId, playerId, peaks, color) {
+
+        const canvas = document.getElementById(canvasId);
+        const audio = document.getElementById(playerId);
+        const ctx = canvas.getContext("2d");
+
+        let animationId;
+
+        function draw() {
+
+            const width = canvas.clientWidth;
+            const height = canvas.clientHeight;
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            ctx.clearRect(0, 0, width, height);
+
+            const center = height / 2;
+            const duration = audio.duration || 0;
+
+            const progress = duration > 0
+                ? audio.currentTime / duration
+                : 0;
+
+            const barWidth = width / peaks.length;
+
+            // Draw waveform
+            ctx.fillStyle = color;
+
+            peaks.forEach((value, index) => {
+
+                const barHeight = Math.max(2, value * height * 0.85);
+
+                ctx.fillRect(
+                    index * barWidth,
+                    center - barHeight / 2,
+                    Math.max(1, barWidth - 1),
+                    barHeight
+                );
+            });
+
+            // Draw time axis
+            ctx.strokeStyle = "#71819D";
+            ctx.lineWidth = 1;
+
+            ctx.beginPath();
+            ctx.moveTo(0, height - 12);
+            ctx.lineTo(width, height - 12);
+            ctx.stroke();
+
+            // Draw moving playhead
+            const playheadX = progress * width;
+
+            ctx.strokeStyle = "#FFFFFF";
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(playheadX, 0);
+            ctx.lineTo(playheadX, height - 10);
+            ctx.stroke();
+
+            // Draw elapsed time
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "12px Arial";
+            ctx.fillText(
+                audio.currentTime.toFixed(1) + " s",
+                Math.min(playheadX + 5, width - 48),
+                13
+            );
+        }
+
+        function animate() {
+            draw();
+
+            if (!audio.paused && !audio.ended) {
+                animationId = requestAnimationFrame(animate);
+            }
+        }
+
+        audio.addEventListener("play", () => {
+            cancelAnimationFrame(animationId);
+            animate();
+        });
+
+        audio.addEventListener("pause", () => {
+            cancelAnimationFrame(animationId);
+            draw();
+        });
+
+        audio.addEventListener("ended", () => {
+            cancelAnimationFrame(animationId);
+            draw();
+        });
+
+        audio.addEventListener("seeked", draw);
+        audio.addEventListener("timeupdate", draw);
+        audio.addEventListener("loadedmetadata", draw);
+
+        window.addEventListener("resize", draw);
+
+        draw();
+    }
+
+    setupWaveform(
+        "originalCanvas",
+        "originalPlayer",
+        originalPeaks,
+        "#4A9EFF"
+    );
+
+    setupWaveform(
+        "enhancedCanvas",
+        "enhancedPlayer",
+        enhancedPeaks,
+        "#45D6C2"
+    );
+    </script>
+
+    </body>
+    </html>
+    """
+
+
+    player_html = (
+        player_html
+        .replace("__ORIGINAL_MIME__", original_mime)
+        .replace("__ORIGINAL_AUDIO__", original_b64)
+        .replace("__ENHANCED_AUDIO__", enhanced_b64)
+        .replace("__ORIGINAL_PEAKS__", original_peaks)
+        .replace("__ENHANCED_PEAKS__", enhanced_peaks)
+    )
+
+    components.html(
+        player_html,
+        height=600,
+        scrolling=False
+    )
 
 # --------------------------------------------------
 # HERO HEADER
@@ -355,65 +583,13 @@ if uploaded_file is not None:
                 unsafe_allow_html=True
             )
 
-            original_col, enhanced_col = st.columns(2)
-
-            with original_col:
-                with st.container(border=True):
-                    st.markdown("### Original Audio")
-                    st.audio(audio_bytes)
-
-            with enhanced_col:
-                with st.container(border=True):
-                    st.markdown("### Enhanced Audio")
-                    st.audio(cleaned_bytes)
-
-            # Waveform comparison
-            fig, axes = plt.subplots(2, 1, figsize=(14, 6))
-
-            fig.patch.set_facecolor("#111B2D")
-
-            waveform_data = [
-                (audio, "Original Noisy Audio", "#4A9EFF"),
-                (clean_audio, "Enhanced Audio", "#45D6C2")
-            ]
-
-            for ax, (wave, title, color) in zip(axes, waveform_data):
-
-                ax.set_facecolor("#111B2D")
-
-                ax.plot(
-                    np.arange(len(wave)) / sample_rate,
-                    wave,
-                    color=color,
-                    linewidth=0.65
-                )
-
-                ax.set_title(
-                    title,
-                    color="#EDF3FF",
-                    fontsize=12,
-                    fontweight="bold"
-                )
-
-                ax.set_xlabel("Time (seconds)", color="#AAB6D0")
-                ax.set_ylabel("Amplitude", color="#AAB6D0")
-
-                ax.tick_params(colors="#AAB6D0")
-
-                for spine in ax.spines.values():
-                    spine.set_color("#344966")
-
-                ax.grid(
-                    True,
-                    alpha=0.13,
-                    color="#8DA4C5"
-                )
-
-            plt.tight_layout()
-
-            st.pyplot(fig, use_container_width=True)
-
-            plt.close(fig)
+            create_live_waveform_player(
+    audio_bytes,
+    cleaned_bytes,
+    audio,
+    clean_audio,
+    uploaded_file.type or "audio/wav"
+)
 
 
             # --------------------------------------------------
